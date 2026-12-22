@@ -35,7 +35,7 @@ class AppStore extends ChangeNotifier {
   String userName = '';
   bool loading = false;
   String? loadError;
-  final _savingChecks = <String>{};
+  final _saving = <String>{};
 
   bool get signedIn => api.token != null;
 
@@ -87,8 +87,8 @@ class AppStore extends ChangeNotifier {
   Future<String?> toggleHabit(String habitId, String week, String day) async {
     final d = data;
     final key = checkKey(habitId, week, day);
-    if (d == null || _savingChecks.contains(key)) return null; // ignore taps until the first one is saved
-    _savingChecks.add(key);
+    if (d == null || _saving.contains(key)) return null; // ignore taps until the first one is saved
+    _saving.add(key);
     final checked = !d.habitChecks.contains(key);
     checked ? d.habitChecks.add(key) : d.habitChecks.remove(key);
     notifyListeners();
@@ -100,7 +100,7 @@ class AppStore extends ChangeNotifier {
       notifyListeners();
       return e.message;
     } finally {
-      _savingChecks.remove(key);
+      _saving.remove(key);
     }
   }
 
@@ -117,11 +117,26 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  Future<void> markAttendance(String id, String status) async {
-    final updated = await api.markAttendance(id, status);
-    final list = data!.attendance;
-    list[list.indexWhere((a) => a.id == id)] = updated;
-    notifyListeners();
+  /// Counts one class. False if an earlier tap on the same subject is still saving, so a double tap counts once.
+  Future<bool> markAttendance(String id, String status) async {
+    if (!_saving.add(id)) return false;
+    try {
+      final updated = await api.markAttendance(id, status);
+      final list = data!.attendance;
+      list[list.indexWhere((a) => a.id == id)] = updated;
+      notifyListeners();
+      return true;
+    } finally {
+      _saving.remove(id);
+    }
+  }
+
+  // shortcut: sends whole counts, so a class marked on the website within the same few seconds is lost;
+  // give the server an "unmark" route if that ever matters.
+  Future<void> undoMark(String id, String status) {
+    final a = data!.attendance.firstWhere((x) => x.id == id);
+    return save('attendance', id, {'totalClasses': a.totalClasses - 1, 'attended': a.attended - (status == 'present' ? 1 : 0)},
+        data!.attendance, Attendance.fromJson, (x) => x.id);
   }
 
   /// Creates (id == null) or updates a record, then patches the matching list.

@@ -18,7 +18,12 @@ class MoreScreen extends StatelessWidget {
           'name': v['name'],
           'instructor': v['instructor'],
           'credits': numOrNull(v['credits']!) ?? 0,
-        }, store.data!.courses, Course.fromJson, (x) => x.id));
+        }, store.data!.courses, Course.fromJson, (x) => x.id),
+        onDelete: c == null
+            ? null
+            : () => deleteWithUndo(context, c.name,
+                remove: () => store.remove('courses', c.id, store.data!.courses, (Course x) => x.id),
+                restore: () => store.save('courses', null, c.body, store.data!.courses, Course.fromJson, (x) => x.id)));
   }
 
   void _markForm(BuildContext context, [Mark? m]) {
@@ -31,13 +36,12 @@ class MoreScreen extends StatelessWidget {
           'name': v['name'],
           'maxMarks': numOrNull(v['maxMarks']!) ?? 0,
           for (final k in Mark.partNames.keys) k: numOrNull(v[k]!),
-        }, store.data!.marks, Mark.fromJson, (x) => x.id)); // total and grade are computed by the server
-  }
-
-  Future<void> _delete<T>(BuildContext context, String resource, String id, String name, List<T> list, String Function(T) idOf) async {
-    if (await confirmDelete(context, '"$name"') && context.mounted) {
-      await attempt(context, () => StoreScope.of(context).remove(resource, id, list, idOf));
-    }
+        }, store.data!.marks, Mark.fromJson, (x) => x.id), // total and grade are computed by the server
+        onDelete: m == null
+            ? null
+            : () => deleteWithUndo(context, m.name,
+                remove: () => store.remove('marks', m.id, store.data!.marks, (Mark x) => x.id),
+                restore: () => store.save('marks', null, m.body, store.data!.marks, Mark.fromJson, (x) => x.id)));
   }
 
   @override
@@ -52,43 +56,38 @@ class MoreScreen extends StatelessWidget {
 
     return RefreshList(title: 'More', children: [
       SectionTitle('Courses', trailing: TextButton.icon(onPressed: () => _courseForm(context), icon: const Icon(Icons.add), label: const Text('Add'))),
-      Card(
-        child: d.courses.isEmpty
-            ? const EmptyHint('No courses yet.')
-            : Column(children: [
-                for (final c in d.courses)
-                  ListTile(
-                    title: Text(c.name),
-                    subtitle: Text([if (c.instructor.isNotEmpty) c.instructor, '${c.credits} credits'].join(' · ') + att(c.name)),
-                    onTap: () => _courseForm(context, c),
-                    trailing: IconButton(
-                        tooltip: 'Delete course',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _delete(context, 'courses', c.id, c.name, d.courses, (Course x) => x.id)),
-                  ),
-              ]),
-      ),
+      if (d.courses.isEmpty)
+        const EmptyHint('No courses yet.')
+      else
+        RowList([
+          for (final c in d.courses)
+            ListTile(
+              title: Text(c.name),
+              subtitle: Text([if (c.instructor.isNotEmpty) c.instructor, '${c.credits} credits'].join(' · ') + att(c.name)),
+              onTap: () => _courseForm(context, c),
+            ),
+        ]),
       SectionTitle('Marks', trailing: TextButton.icon(onPressed: () => _markForm(context), icon: const Icon(Icons.add), label: const Text('Add'))),
-      Card(
-        child: d.marks.isEmpty
-            ? const EmptyHint('No marks yet.')
-            : Column(children: [
-                for (final m in d.marks)
-                  ListTile(
-                    title: Text(m.name),
-                    subtitle: Text(Mark.partNames.entries.map((e) => '${e.value}: ${m.parts[e.key] ?? '-'}').join(' · ')),
-                    isThreeLine: true,
-                    onTap: () => _markForm(context, m),
-                    trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(m.grade, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('${m.total}/${m.maxMarks}', style: const TextStyle(color: textMuted)),
-                    ]),
-                    onLongPress: () => _delete(context, 'marks', m.id, m.name, d.marks, (Mark x) => x.id),
-                  ),
+      if (d.marks.isEmpty)
+        const EmptyHint('No marks yet.')
+      else
+        RowList([
+          for (final m in d.marks)
+            ListTile(
+              title: Text(m.name),
+              subtitle: Text(m.parts.values.every((v) => v == null)
+                  ? 'No marks entered yet'
+                  : [for (final e in Mark.partNames.entries) if (m.parts[e.key] != null) '${e.value}: ${m.parts[e.key]}'].join(' · ')),
+              onTap: () => _markForm(context, m),
+              trailing: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Text('${m.total}/${m.maxMarks}', semanticsLabel: '${m.total} out of ${m.maxMarks}', style: mono.copyWith(fontSize: 15, color: textMuted)),
+                const SizedBox(width: 12),
+                Text(m.grade, semanticsLabel: 'grade ${m.grade}', style: mono.copyWith(fontSize: 28, fontWeight: FontWeight.w700, color: textPrimary)),
               ]),
-      ),
-      if (d.marks.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 0), child: Text('Long-press a subject to delete it.', style: TextStyle(color: textMuted))),
-      const SizedBox(height: 24),
+            ),
+        ]),
+      if (d.courses.isNotEmpty || d.marks.isNotEmpty) const EmptyHint('Tap a course or subject to edit or delete it.'),
+      const SizedBox(height: 8),
       Center(
         child: OutlinedButton.icon(
           onPressed: () async {

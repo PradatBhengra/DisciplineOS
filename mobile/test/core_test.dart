@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:discipline_os/api.dart';
+import 'package:discipline_os/models.dart';
 import 'package:discipline_os/store.dart';
 import 'package:discipline_os/week.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,5 +95,52 @@ void main() {
   test('a missing server address gives a clear error', () async {
     final api = Api(baseUrl: '');
     await expectLater(api.bootstrap(), throwsA(isA<ApiException>()));
+  });
+
+  test('attendance advice says how many classes to attend or can be missed', () {
+    String advice(int attended, int total) =>
+        Attendance(id: 'a', name: 'X', attended: attended, totalClasses: total, percentage: total == 0 ? 0 : (attended / total * 100).round()).advice;
+    expect(advice(17, 25), 'Attend the next 7 to reach 75%'); // 24/32 is exactly 75%
+    expect(advice(2, 3), 'Attend the next class to reach 75%');
+    expect(advice(18, 22), 'Can miss 2 and stay at 75%'); // 18/24
+    expect(advice(3, 4), "Can't miss the next class");
+    expect(advice(56, 75), "Can't miss the next class"); // 74.67% shows as 75%
+    expect(advice(0, 0), 'No classes yet');
+  });
+
+  test('deadlines read as days, not raw dates', () {
+    final now = DateTime(2026, 12, 22, 23, 30);
+    expect(dueLabel('2026-12-21', now), (text: 'Overdue 1 day', overdue: true));
+    expect(dueLabel('2026-12-12', now), (text: 'Overdue 10 days', overdue: true));
+    expect(dueLabel('2026-12-22', now), (text: 'Due today', overdue: false));
+    expect(dueLabel('2026-12-23', now), (text: 'Due tomorrow', overdue: false));
+    expect(dueLabel('2026-12-24', now), (text: 'Thu, in 2 days', overdue: false));
+    expect(dueLabel('2027-01-04', now), (text: '4 Jan 2027', overdue: false));
+    expect(dueLabel('', now), (text: '', overdue: false));
+  });
+
+  test('a double tap marks one class, and undo puts the counts back', () async {
+    var total = 8, attended = 5, marks = 0;
+    http.Response subject() => http.Response(
+        jsonEncode({'id': 'a1', 'name': 'DBMS', 'totalClasses': total, 'attended': attended, 'percentage': (attended / total * 100).round()}), 200);
+    final store = storeWith((req) async {
+      if (req.url.path.endsWith('/data')) return http.Response(jsonEncode(bootstrapJson), 200);
+      if (req.url.path.endsWith('/mark')) {
+        marks++;
+        total++;
+        attended++;
+        return subject();
+      }
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      total = body['totalClasses'] as int;
+      attended = body['attended'] as int;
+      return subject();
+    });
+    await store.load();
+    expect(await Future.wait([store.markAttendance('a1', 'present'), store.markAttendance('a1', 'present')]), [true, false]);
+    expect(marks, 1);
+    expect(store.data!.attendance.single.totalClasses, 9);
+    await store.undoMark('a1', 'present');
+    expect((store.data!.attendance.single.attended, store.data!.attendance.single.totalClasses), (5, 8));
   });
 }

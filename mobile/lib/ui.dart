@@ -2,27 +2,123 @@ import 'package:material_ui/material_ui.dart';
 
 import 'store.dart';
 
-// Same personality as the website: dark, blue accent, █░ text progress bars.
+// The website's look (client/style.css): dark, blue accent, DM Sans, monospace numbers, █░ bars.
 const bgMain = Color(0xFF111111);
+const bgBar = Color(0xFF161616);
 const bgCard = Color(0xFF1C1C1C);
+const bgRaised = Color(0xFF262626);
 const borderColor = Color(0xFF2E2E2E);
+const textPrimary = Color(0xFFEEEEEE);
+const textMuted = Color(0xFF999999);
 const accent = Color(0xFF3B82F6);
 const danger = Color(0xFFEF4444);
 const good = Color(0xFF22C55E);
-const textMuted = Color(0xFF999999);
+// One step darker than accent and danger, so white text on them is readable
+const accentFill = Color(0xFF2563EB);
+const dangerFill = Color(0xFFDC2626);
+
+/// For numbers, dates, bars and section labels. Everything else is DM Sans.
+const mono = TextStyle(fontFamily: 'JetBrainsMono');
+
+const _buttonText = TextStyle(fontFamily: 'DMSans', fontSize: 15, fontWeight: FontWeight.w600);
+const _buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)));
+const _buttonSize = Size(64, 48);
+
+OutlineInputBorder _inputBorder(Color c, [double width = 1]) =>
+    OutlineInputBorder(borderRadius: const BorderRadius.all(Radius.circular(10)), borderSide: BorderSide(color: c, width: width));
+
+final _selectedDay = WidgetStateProperty.resolveWith<Color?>((s) => s.contains(WidgetState.selected) ? accentFill : null);
 
 final appTheme = ThemeData(
   useMaterial3: true,
   brightness: Brightness.dark,
-  colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.dark, surface: bgMain),
+  fontFamily: 'DMSans',
+  // Material spaces letters out for Roboto; DM Sans is already open
+  textTheme: const TextTheme(bodyLarge: TextStyle(letterSpacing: 0), bodyMedium: TextStyle(letterSpacing: 0), titleMedium: TextStyle(letterSpacing: 0)),
+  colorScheme: const ColorScheme.dark(
+    primary: accent,
+    onPrimary: Colors.white,
+    secondary: accent,
+    onSecondary: Colors.white,
+    secondaryContainer: Color(0xFF1B2A41),
+    onSecondaryContainer: Color(0xFF93C5FD),
+    surface: bgMain,
+    onSurface: textPrimary,
+    onSurfaceVariant: textMuted,
+    surfaceContainerLowest: bgMain,
+    surfaceContainerLow: bgCard,
+    surfaceContainer: bgCard,
+    surfaceContainerHigh: bgCard,
+    surfaceContainerHighest: bgRaised,
+    outline: Color(0xFF666666),
+    outlineVariant: borderColor,
+    error: danger,
+    onError: Colors.white,
+  ),
   scaffoldBackgroundColor: bgMain,
   cardTheme: const CardThemeData(
     color: bgCard,
     elevation: 0,
-    margin: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)), side: BorderSide(color: borderColor)),
   ),
-  appBarTheme: const AppBarTheme(backgroundColor: bgMain, centerTitle: false),
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+        backgroundColor: accentFill, foregroundColor: Colors.white, textStyle: _buttonText, shape: _buttonShape, minimumSize: _buttonSize),
+  ),
+  outlinedButtonTheme: OutlinedButtonThemeData(
+    style: OutlinedButton.styleFrom(
+        foregroundColor: textPrimary,
+        textStyle: _buttonText,
+        shape: _buttonShape,
+        minimumSize: _buttonSize,
+        side: const BorderSide(color: Color(0xFF444444))),
+  ),
+  textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(textStyle: _buttonText, shape: _buttonShape, minimumSize: _buttonSize)),
+  floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: accentFill, foregroundColor: Colors.white),
+  segmentedButtonTheme: SegmentedButtonThemeData(
+    style: SegmentedButton.styleFrom(
+        foregroundColor: textMuted,
+        selectedForegroundColor: textPrimary,
+        selectedBackgroundColor: bgRaised,
+        textStyle: _buttonText,
+        shape: _buttonShape,
+        side: const BorderSide(color: borderColor)),
+  ),
+  navigationBarTheme: NavigationBarThemeData(
+    backgroundColor: bgBar,
+    indicatorColor: Colors.transparent,
+    iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? accent : textMuted)),
+    labelTextStyle: WidgetStateProperty.resolveWith((s) {
+      final on = s.contains(WidgetState.selected);
+      return TextStyle(fontFamily: 'DMSans', fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? accent : textMuted);
+    }),
+  ),
+  inputDecorationTheme: InputDecorationThemeData(
+    filled: true,
+    fillColor: bgRaised,
+    border: _inputBorder(borderColor),
+    enabledBorder: _inputBorder(borderColor),
+    focusedBorder: _inputBorder(accent, 2),
+    errorBorder: _inputBorder(danger),
+    focusedErrorBorder: _inputBorder(danger, 2),
+  ),
+  dialogTheme: const DialogThemeData(
+    backgroundColor: bgCard,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14)), side: BorderSide(color: borderColor)),
+  ),
+  datePickerTheme: DatePickerThemeData(dayBackgroundColor: _selectedDay, todayBackgroundColor: _selectedDay),
+  snackBarTheme: const SnackBarThemeData(
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: bgRaised,
+    contentTextStyle: TextStyle(fontFamily: 'DMSans', fontSize: 15, color: textPrimary),
+    actionTextColor: Color(0xFF93C5FD),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)), side: BorderSide(color: Color(0xFF444444))),
+  ),
+  checkboxTheme: const CheckboxThemeData(side: BorderSide(color: textMuted, width: 1.5)),
+  dividerTheme: const DividerThemeData(color: borderColor, space: 1),
+  textSelectionTheme: const TextSelectionThemeData(cursorColor: accent, selectionColor: Color(0x663B82F6), selectionHandleColor: accent),
 );
 
 /// Gives every screen the one [AppStore] and rebuilds them when it changes.
@@ -31,27 +127,37 @@ class StoreScope extends InheritedNotifier<AppStore> {
   static AppStore of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<StoreScope>()!.notifier!;
 }
 
+/// One █ per thing done, one ░ per thing left.
 class AsciiBar extends StatelessWidget {
-  const AsciiBar(this.pct, {super.key});
-  final int pct;
+  const AsciiBar(this.done, this.total, {super.key, this.color = textPrimary, this.size = 14});
+  final int done, total;
+  final Color color;
+  final double size;
   @override
-  Widget build(BuildContext context) {
-    final filled = (pct.clamp(0, 100) / 10).round();
-    return Semantics(
-      label: '$pct percent',
-      excludeSemantics: true,
-      child: Text.rich(TextSpan(style: const TextStyle(fontFamily: 'monospace', letterSpacing: 1), children: [
-        TextSpan(text: '█' * filled, style: const TextStyle(color: Colors.white)),
-        TextSpan(text: '░' * (10 - filled), style: const TextStyle(color: textMuted)),
-      ])),
-    );
-  }
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Text.rich(TextSpan(style: mono.copyWith(fontSize: size, letterSpacing: 2), children: [
+          TextSpan(text: '█' * done, style: TextStyle(color: color)),
+          TextSpan(text: '░' * (total - done), style: const TextStyle(color: textMuted)),
+        ])),
+      );
 }
 
-void showMessage(BuildContext context, String msg, {bool error = false}) {
+/// A short message at the bottom. With [undo], it also gets an Undo button.
+void showMessage(BuildContext context, String msg, {bool error = false, Future<void> Function()? undo}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg), backgroundColor: error ? danger : null));
+    ..showSnackBar(SnackBar(
+      content: Text(msg, style: error ? const TextStyle(color: Colors.white) : null),
+      backgroundColor: error ? dangerFill : null,
+      persist: false,
+      duration: Duration(seconds: undo == null ? 4 : 6),
+      action: undo == null ? null : SnackBarAction(label: 'Undo', onPressed: () => attempt(context, undo)),
+    ));
+}
+
+/// Deletes a record straight away and offers Undo, which creates it again.
+Future<void> deleteWithUndo(BuildContext context, String name, {required Future<void> Function() remove, required Future<void> Function() restore}) async {
+  if (await attempt(context, remove) && context.mounted) showMessage(context, 'Deleted "$name"', undo: restore);
 }
 
 /// Runs [action]; shows its error instead of crashing.
@@ -73,7 +179,7 @@ Future<bool> confirmDelete(BuildContext context, String what) async =>
         content: const Text("This can't be undone."),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: danger), onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: dangerFill), onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
         ],
       ),
     ) ??
@@ -89,14 +195,17 @@ class Field {
 }
 
 /// A simple add/edit form. [onSave] gets the raw text values; the dialog closes only if it succeeds.
-Future<void> showForm(BuildContext context, String title, List<Field> fields, Future<void> Function(Map<String, String>) onSave) =>
-    showDialog(context: context, builder: (_) => _FormDialog(title, fields, onSave));
+/// Every record is deleted the same way: open it, then Delete ([onDelete]).
+Future<void> showForm(BuildContext context, String title, List<Field> fields, Future<void> Function(Map<String, String>) onSave,
+        {VoidCallback? onDelete}) =>
+    showDialog(context: context, builder: (_) => _FormDialog(title, fields, onSave, onDelete));
 
 class _FormDialog extends StatefulWidget {
-  const _FormDialog(this.title, this.fields, this.onSave);
+  const _FormDialog(this.title, this.fields, this.onSave, this.onDelete);
   final String title;
   final List<Field> fields;
   final Future<void> Function(Map<String, String>) onSave;
+  final VoidCallback? onDelete;
   @override
   State<_FormDialog> createState() => _FormDialogState();
 }
@@ -138,7 +247,7 @@ class _FormDialogState extends State<_FormDialog> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               for (final f in widget.fields)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(top: 8, bottom: 8),
                   child: TextFormField(
                     controller: ctrls[f.key],
                     decoration: InputDecoration(
@@ -158,9 +267,24 @@ class _FormDialogState extends State<_FormDialog> {
             ]),
           ),
         ),
+        actionsAlignment: widget.onDelete == null ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
         actions: [
-          TextButton(onPressed: saving ? null : () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: saving ? null : _save, child: Text(saving ? 'Saving…' : 'Save')),
+          if (widget.onDelete != null)
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: danger),
+              onPressed: saving
+                  ? null
+                  : () {
+                      Navigator.pop(context);
+                      widget.onDelete!();
+                    },
+              child: const Text('Delete'),
+            ),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            TextButton(onPressed: saving ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: saving ? null : _save, child: Text(saving ? 'Saving…' : 'Save')),
+          ]),
         ],
       );
 }
@@ -182,10 +306,26 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
+        padding: const EdgeInsets.fromLTRB(16, 24, 8, 4),
         child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(text.toUpperCase(),
+                  semanticsLabel: text, style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1, color: textMuted)),
+            ),
+          ),
           ?trailing,
         ]),
       );
+}
+
+/// Rows with a hairline between them. Lists sit on the page; only things with their own controls get a card.
+class RowList extends StatelessWidget {
+  const RowList(this.rows, {super.key});
+  final List<Widget> rows;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(indent: 16, endIndent: 16), row],
+      ]);
 }

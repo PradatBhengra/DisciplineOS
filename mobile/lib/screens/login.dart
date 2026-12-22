@@ -39,9 +39,9 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.all(24),
               child: AutofillGroup(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text('Discipline OS', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+                  Text('Discipline OS', style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1)),
                   const SizedBox(height: 4),
-                  const Text('A system for students who want control, not motivation', style: TextStyle(color: textMuted)),
+                  const Text('A system for students who want control, not motivation', style: TextStyle(color: textMuted, fontSize: 16)),
                   const SizedBox(height: 32),
                   if (registering) ...[
                     TextField(controller: name, decoration: const InputDecoration(labelText: 'Name'), autofillHints: const [AutofillHints.name]),

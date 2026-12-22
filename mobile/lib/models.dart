@@ -16,6 +16,7 @@ class Course {
       id: j['id'] as String, name: j['name'] as String, instructor: (j['instructor'] as String?) ?? '', credits: _num(j['credits']) ?? 0);
   final String id, name, instructor;
   final num credits;
+  Map<String, dynamic> get body => {'name': name, 'instructor': instructor, 'credits': credits};
 }
 
 class Mark {
@@ -32,6 +33,7 @@ class Mark {
   final String id, name, grade;
   final num maxMarks, total;
   final Map<String, num?> parts;
+  Map<String, dynamic> get body => {'name': name, 'maxMarks': maxMarks, ...parts};
 }
 
 class Todo {
@@ -45,6 +47,7 @@ class Todo {
   final String id, name, deadline;
   final num? estimatedHours;
   bool done;
+  Map<String, dynamic> get body => {'name': name, 'deadline': deadline, 'estimatedHours': estimatedHours, 'done': done};
 }
 
 class Habit {
@@ -63,6 +66,22 @@ class Attendance {
       percentage: (_num(j['percentage']) ?? 0).toInt());
   final String id, name;
   final int totalClasses, attended, percentage;
+
+  bool get low => totalClasses > 0 && percentage < 75;
+
+  /// What the 75% rule means for the next few classes.
+  String get advice {
+    if (totalClasses == 0) return 'No classes yet';
+    if (low) {
+      final need = 3 * totalClasses - 4 * attended; // smallest n with (attended + n) / (total + n) >= 3/4
+      return need == 1 ? 'Attend the next class to reach 75%' : 'Attend the next $need to reach 75%';
+    }
+    final spare = (4 * attended - 3 * totalClasses) ~/ 3; // largest n with attended / (total + n) >= 3/4
+    return spare < 1 ? "Can't miss the next class" : 'Can miss $spare and stay at 75%';
+  }
+
+  /// The fields the server accepts, for putting a deleted record back.
+  Map<String, dynamic> get body => {'name': name, 'totalClasses': totalClasses, 'attended': attended};
 }
 
 class AppData {
